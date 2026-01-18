@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Scraper Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .status-bar {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .status-item .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .status-item .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        .status-indicator.online {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .status-indicator.offline {
+            background: #ef4444;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card.wide {
+            grid-column: 1 / -1;
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+        }
+
+        .card h2 .icon {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .card p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .quote-display {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 30px;
+            min-height: 200px;
+        }
+
+        .quote-text {
+            font-size: 1.8em;
+            color: #333;
+            font-style: italic;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .quote-author {
+            font-size: 1.3em;
+            color: #667eea;
+            font-weight: bold;
+            text-align: right;
+            margin-bottom: 15px;
+        }
+
+        .quote-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .message.success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #ef4444;
+        }
+
+        .message.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        .empty-state .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .quote-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .quote-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            padding: 25px;
+            transition: transform 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+
+        .quote-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .quote-card .quote-text {
+            font-size: 1.1em;
+            color: #333;
+            font-style: italic;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .quote-card .quote-author {
+            font-size: 1em;
+            color: #667eea;
+            font-weight: bold;
+            text-align: right;
+            margin-bottom: 10px;
+        }
+
+        .quote-card .quote-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .quote-card .tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+        }
+
+        .gallery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .gallery-header h3 {
+            color: #333;
+            font-size: 1.5em;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .toggle-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .toggle-btn:hover {
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .quote-text {
+                font-size: 1.3em;
+            }
+
+            .quote-gallery {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Quote Scraper Dashboard</h1>
+            <p>Manage and explore your favorite quotes</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="label">API Status</div>
+                <div class="value">
+                    <span id="apiStatus">Checking...</span>
+                    <span class="status-indicator" id="statusIndicator"></span>
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="label">Quotes Cached</div>
+                <div class="value" id="quotesCount">0</div>
+            </div>
+            <div class="status-item">
+                <div class="label">Last Updated</div>
+                <div class="value" id="lastUpdated" style="font-size: 1.2em;">Never</div>
+            </div>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <h2><span class="icon">💚</span> Health Check</h2>
+                <p>Check if the API server is running and responsive.</p>
+                <button class="btn btn-success" onclick="checkHealth()">
+                    Check Health
+                </button>
+                <div id="healthMessage"></div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">🔄</span> Refresh Quotes</h2>
+                <p>Scrape fresh quotes from the website. This will login and fetch the latest quotes.</p>
+                <button class="btn btn-primary" onclick="refreshQuotes()" id="refreshBtn">
+                    Scrape Quotes
+                </button>
+                <div id="refreshMessage"></div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">🎲</span> Random Quote</h2>
+                <p>Get a random inspirational quote from the cached collection.</p>
+                <button class="btn btn-secondary" onclick="getRandomQuote()" id="randomBtn">
+                    Get Random Quote
+                </button>
+                <div id="randomMessage"></div>
+            </div>
+
+            <div class="card wide">
+                <h2><span class="icon">📚</span> All Quotes Gallery</h2>
+                <p>View all quotes in your collection at once.</p>
+                <button class="btn btn-primary" onclick="viewAllQuotes()" id="viewAllBtn">
+                    View All Quotes
+                </button>
+                <div id="galleryMessage"></div>
+            </div>
+        </div>
+
+        <div class="quote-display" id="quoteDisplay">
+            <div class="empty-state">
+                <div class="icon">💭</div>
+                <h3>No Quote Yet</h3>
+                <p>Click "Get Random Quote" to see an inspiring quote!</p>
+            </div>
+        </div>
+
+        <div id="quoteGallery" style="display: none;">
+            <div class="quote-display">
+                <div class="gallery-header">
+                    <h3>📚 Your Quote Collection</h3>
+                    <div class="view-toggle">
+                        <button class="toggle-btn" onclick="toggleView('single')">Single Quote</button>
+                        <button class="toggle-btn active" onclick="toggleView('gallery')">Gallery View</button>
+                    </div>
+                </div>
+                <div id="allQuotesContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let quotesCache = [];
+
+        // Check API health on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+        });
+
+        async function checkHealth() {
+            const messageDiv = document.getElementById('healthMessage');
+            messageDiv.innerHTML = '<div class="loader"></div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+
+                if (data.status === 'ok') {
+                    messageDiv.innerHTML = '<div class="message success">✅ API is healthy and running!</div>';
+                    document.getElementById('apiStatus').textContent = 'Online';
+                    document.getElementById('statusIndicator').className = 'status-indicator online';
+                } else {
+                    throw new Error('Unexpected response');
+                }
+            } catch (error) {
+                messageDiv.innerHTML = '<div class="message error">❌ API is offline or unreachable</div>';
+                document.getElementById('apiStatus').textContent = 'Offline';
+                document.getElementById('statusIndicator').className = 'status-indicator offline';
+            }
+        }
+
+        async function refreshQuotes() {
+            const messageDiv = document.getElementById('refreshMessage');
+            const btn = document.getElementById('refreshBtn');
+
+            btn.disabled = true;
+            btn.textContent = 'Scraping...';
+            messageDiv.innerHTML = '<div class="loader"></div><div class="message info">🔍 Logging in and scraping quotes... This may take 5-10 seconds.</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/refresh`, {
+                    method: 'POST'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to refresh quotes');
+                }
+
+                const data = await response.json();
+
+                messageDiv.innerHTML = `<div class="message success">✅ Successfully scraped ${data.count} quotes!</div>`;
+                document.getElementById('quotesCount').textContent = data.count;
+                document.getElementById('lastUpdated').textContent = 'Just Now';
+
+                // Auto-fetch a random quote after refresh
+                setTimeout(() => getRandomQuote(), 1000);
+
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="message error">❌ Failed to scrape quotes. Make sure the server is running!</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Scrape Quotes';
+            }
+        }
+
+        async function getRandomQuote() {
+            const messageDiv = document.getElementById('randomMessage');
+            const btn = document.getElementById('randomBtn');
+            const quoteDisplay = document.getElementById('quoteDisplay');
+
+            btn.disabled = true;
+            btn.textContent = 'Loading...';
+            quoteDisplay.innerHTML = '<div class="loader"></div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/quote/random`);
+
+                if (response.status === 503) {
+                    throw new Error('No quotes available. Please scrape quotes first.');
+                }
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch quote');
+                }
+
+                const data = await response.json();
+
+                // Display the quote beautifully
+                quoteDisplay.innerHTML = `
+                    <div class="quote-text">"${data.quote.replace(/^"|"$/g, '')}"</div>
+                    <div class="quote-author">— ${data.author}</div>
+                    <div class="quote-tags">
+                        ${data.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                    </div>
+                `;
+
+                messageDiv.innerHTML = '<div class="message success">✅ New quote loaded!</div>';
+
+                // Update cache count if we got a quote
+                const currentCount = parseInt(document.getElementById('quotesCount').textContent) || 0;
+                if (currentCount === 0) {
+                    document.getElementById('quotesCount').textContent = '10';
+                }
+
+            } catch (error) {
+                quoteDisplay.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">⚠️</div>
+                        <h3>No Quotes Available</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+                messageDiv.innerHTML = `<div class="message error">❌ ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Get Random Quote';
+            }
+        }
+
+        // Helper function to format time
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000);
+
+            if (diff < 60) return 'Just now';
+            if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)} hours ago`;
+            return date.toLocaleDateString();
+        }
+
+        // View all quotes function
+        async function viewAllQuotes() {
+            const messageDiv = document.getElementById('galleryMessage');
+            const btn = document.getElementById('viewAllBtn');
+            const container = document.getElementById('allQuotesContainer');
+            const gallery = document.getElementById('quoteGallery');
+            const singleQuote = document.getElementById('quoteDisplay');
+
+            btn.disabled = true;
+            btn.textContent = 'Loading...';
+            messageDiv.innerHTML = '<div class="loader"></div>';
+
+            try {
+                // Fetch all quotes by calling the random endpoint multiple times
+                // Or better yet, let's fetch them all at once
+                const quotes = [];
+                
+                // Call random endpoint 10 times to get all unique quotes
+                const seenQuotes = new Set();
+                let attempts = 0;
+                const maxAttempts = 20; // Try 20 times to get all unique quotes
+
+                while (quotes.length < 10 && attempts < maxAttempts) {
+                    const response = await fetch(`${API_BASE}/quote/random`);
+                    
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch quotes');
+                    }
+
+                    const data = await response.json();
+                    const quoteKey = data.quote + data.author;
+                    
+                    if (!seenQuotes.has(quoteKey)) {
+                        seenQuotes.add(quoteKey);
+                        quotes.push(data);
+                    }
+                    attempts++;
+                }
+
+                if (quotes.length === 0) {
+                    throw new Error('No quotes available');
+                }
+
+                // Display all quotes in gallery
+                container.innerHTML = `
+                    <div class="quote-gallery">
+                        ${quotes.map((quote, index) => `
+                            <div class="quote-card">
+                                <div class="quote-text">"${quote.quote.replace(/^"|"$/g, '')}"</div>
+                                <div class="quote-author">— ${quote.author}</div>
+                                <div class="quote-tags">
+                                    ${quote.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                // Show gallery, hide single quote
+                gallery.style.display = 'block';
+                singleQuote.style.display = 'none';
+
+                messageDiv.innerHTML = `<div class="message success">✅ Displaying ${quotes.length} quotes!</div>`;
+                document.getElementById('quotesCount').textContent = quotes.length;
+
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="message error">❌ ${error.message}. Please scrape quotes first!</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'View All Quotes';
+            }
+        }
+
+        // Toggle between views
+        function toggleView(view) {
+            const gallery = document.getElementById('quoteGallery');
+            const singleQuote = document.getElementById('quoteDisplay');
+            const buttons = document.querySelectorAll('.toggle-btn');
+
+            if (view === 'single') {
+                gallery.style.display = 'none';
+                singleQuote.style.display = 'block';
+                buttons[0].classList.add('active');
+                buttons[1].classList.remove('active');
+            } else {
+                // Re-trigger view all quotes
+                viewAllQuotes();
+                buttons[0].classList.remove('active');
+                buttons[1].classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
